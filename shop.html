@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopily Store</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg: #000; --card: #111; --accent: #00FF7F; --text: #fff; }
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+        
+        header { padding: 15px 20px; background: rgba(0,0,0,0.9); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-weight: 800; font-size: 1.5rem; text-decoration: none; color: white; }
+        .logo span { color: var(--accent); }
+        
+        main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+        .card { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid #222; transition: 0.2s; }
+        .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+        .card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+        .info { padding: 12px; }
+        .title { font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+        .price { color: var(--accent); font-weight: bold; font-size: 1.1rem; }
+        .btn { display: block; width: 100%; padding: 8px; margin-top: 10px; background: var(--accent); color: black; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn:hover { opacity: 0.8; }
+        
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; align-items: center; justify-content: center; }
+        .modal.open { display: flex; }
+        .modal-content { background: #111; padding: 25px; border-radius: 16px; width: 90%; max-width: 400px; border: 1px solid #333; max-height: 90vh; overflow-y: auto; }
+        
+        .qr-box { background: white; padding: 20px; text-align: center; border-radius: 10px; margin: 20px 0; }
+        .qr-box img { width: 200px; height: 200px; }
+        .upi-text { font-size: 1.2rem; font-weight: bold; color: #000; margin-top: 10px; }
+        input, textarea { width: 100%; padding: 12px; background: #000; border: 1px solid #333; color: white; margin: 10px 0; border-radius: 6px; box-sizing: border-box; }
+        label { display: block; color: #888; margin-top: 15px; font-size: 0.9rem; }
+        .step-btn { width: 100%; padding: 12px; background: var(--accent); color: black; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; font-size: 1rem; }
+        .review-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #222; margin-bottom: 10px; }
+        .total-row { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: bold; color: var(--accent); margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo">Shopily<span>.</span></a>
+    </header>
+
+    <main>
+        <h2>Latest Drops 🔥</h2>
+        <div class="grid" id="product-list"></div>
+    </main>
+
+    <!-- 1. REVIEW MODAL -->
+    <div class="modal" id="review-modal">
+        <div class="modal-content">
+            <h3>Review Order 🛒</h3>
+            <div id="review-content"></div>
+            <div class="total-row">
+                <span>Total Amount</span>
+                <span id="review-total">₹0</span>
+            </div>
+            <button class="step-btn" onclick="goToPayment()">Continue to Payment 👉</button>
+            <button style="width:100%; background:transparent; color:#888; border:none; margin-top:10px; cursor:pointer;" onclick="closeModals()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- 2. PAYMENT MODAL -->
+    <div class="modal" id="payment-modal">
+        <div class="modal-content">
+            <h3>Manual Payment 💳</h3>
+            <p style="color:#888;">Scan QR Code below to pay via UPI apps.</p>
+            
+            <div class="qr-box">
+                <!-- DYNAMIC QR: Loads from Admin Settings -->
+                <img id="payment-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=shopily@upi">
+                <div class="upi-text" id="payment-upi">shopily@upi</div>
+            </div>
+
+            <button class="step-btn" onclick="goToForm()">Upload Proof 👉</button>
+            <button style="width:100%; background:transparent; color:#888; border:none; margin-top:10px; cursor:pointer;" onclick="goToReview()">Back</button>
+        </div>
+    </div>
+
+    <!-- 3. FORM MODAL -->
+    <div class="modal" id="form-modal">
+        <div class="modal-content">
+            <h3>Shipping Details & Proof 📸</h3>
+            <label>Full Name</label>
+            <input type="text" id="user-name" placeholder="John Doe">
+            <label>Phone</label>
+            <input type="text" id="user-phone" placeholder="9876543210">
+            <label>Address</label>
+            <textarea id="user-address" rows="2" placeholder="Address..."></textarea>
+            <label>Upload Payment Screenshot</label>
+            <input type="file" id="proof-file" accept="image/*">
+            
+            <button class="step-btn" onclick="submitOrder()">Submit Order 👉</button>
+            <button style="width:100%; background:transparent; color:#888; border:none; margin-top:10px; cursor:pointer;" onclick="goToPayment()">Back</button>
+        </div>
+    </div>
+
+    <!-- 4. SUCCESS MODAL -->
+    <div class="modal" id="success-modal">
+        <div class="modal-content" style="text-align: center;">
+            <div style="font-size: 4rem; color: var(--accent); margin-bottom: 10px;">✅</div>
+            <h3>Order Placed!</h3>
+            <p style="color:#888;">Your order is under verification.</p>
+            <p style="font-family: monospace; background: #222; padding: 10px; border-radius: 6px; display: inline-block; margin-top: 10px;" id="final-order-id">#ORD-0000</p>
+            <button class="step-btn" onclick="closeModals()">Got it 👍</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA & STATE ---
+        let db = JSON.parse(localStorage.getItem('shopily_db')) || { products: [], settings: { upi: 'shopily@upi', qr: '' } };
+        let currentProduct = null;
+        let proofImageBase64 = '';
+
+        function renderProducts() {
+            const container = document.getElementById('product-list');
+            if(db.products.length === 0) {
+                container.innerHTML = '<p style="color:#666; text-align:center;">No products yet.</p>';
+                return;
+            }
+            container.innerHTML = db.products.map(p => `
+                <div class="card">
+                    <img src="${p.img}" loading="lazy">
+                    <div class="info">
+                        <div class="title">${p.name}</div>
+                        <div class="price">₹${p.price}</div>
+                        <button class="btn" onclick="initBuy(${p.id})">Buy Now</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 2. BUY LOGIC ---
+        function initBuy(id) {
+            currentProduct = db.products.find(p => p.id === id);
+            if(currentProduct) {
+                document.getElementById('review-content').innerHTML = `
+                    <div class="review-item"><span>${currentProduct.name}</span><span>₹${currentProduct.price}</span></div>
+                `;
+                document.getElementById('review-total').innerText = '₹' + currentProduct.price;
+                openModal('review-modal');
+            }
+        }
+
+        // --- 3. PAYMENT LOGIC ---
+        function goToPayment() {
+            closeModal('review-modal');
+            
+            // *** DYNAMIC UPDATE START ***
+            // Load settings from DB
+            const upi = db.settings.upi || 'shopily@upi';
+            const qr = db.settings.qr || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=${upi}`;
+            
+            // Update DOM elements
+            document.getElementById('payment-upi').innerText = upi;
+            document.getElementById('payment-qr').src = qr;
+            // *** DYNAMIC UPDATE END ***
+
+            openModal('payment-modal');
+        }
+
+        function goToForm() {
+            closeModal('payment-modal');
+            openModal('form-modal');
+        }
+        
+        function goToReview() {
+            closeModal('payment-modal');
+            openModal('review-modal');
+        }
+
+        // --- 4. FORM & SUBMIT ---
+        document.getElementById('proof-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) { proofImageBase64 = ev.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function submitOrder() {
+            const name = document.getElementById('user-name').value;
+            if(!name) { alert('Name required'); return; }
+            
+            const orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
+            
+            const newOrder = {
+                id: orderId,
+                product: currentProduct.name,
+                total: currentProduct.price,
+                customer: name,
+                status: 'Pending',
+                proof: proofImageBase64
+            };
+            
+            if(!db.orders) db.orders = [];
+            db.orders.unshift(newOrder);
+            localStorage.setItem('shopily_db', JSON.stringify(db));
+
+            document.getElementById('final-order-id').innerText = orderId;
+            closeModal('form-modal');
+            openModal('success-modal');
+        }
+
+        // --- UTILS ---
+        function openModal(id) { document.getElementById(id).classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function closeModals() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+        }
+
+        renderProducts();
+    </script>
+</body>
+</html>
